@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🗺️ 신혼여행 동선 — London → Paris 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1714;
+    --surface: #25221d;
+    --surface-hover: #2f2b25;
+    --cream: #f5efe6;
+    --gold: #d4a853;
+    --gold-dim: #b8923f;
+    --coral: #e07a5f;
+    --teal: #81b29a;
+    --pink: #d4a0c0;
+    --blue: #7eb8da;
+    --purple: #a78bba;
+    --text: #e8e0d4;
+    --text-dim: #9b9183;
+    --border: #3d382f;
+    --radius: 12px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 28px 32px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: linear-gradient(180deg, #221f1a 0%, var(--bg) 100%);
+  }
+  .logo {
+    width: 48px; height: 48px;
+    background: var(--gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+    box-shadow: 0 0 20px rgba(212,168,83,0.25);
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--cream);
+    letter-spacing: -0.5px;
+  }
+  header h1 span {
+    color: var(--gold);
+  }
+  header .subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+    letter-spacing: 1px;
+  }
+
+  /* ── Layout ── */
+  .container {
+    display: flex;
+    height: calc(100vh - 97px);
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 380px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    padding: 20px;
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  /* City tabs */
+  .city-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .city-tab {
+    flex: 1;
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    transition: all 0.25s;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .city-tab:hover { background: var(--surface-hover); }
+  .city-tab.active {
+    background: var(--gold);
+    color: var(--bg);
+    border-color: var(--gold);
+    font-weight: 700;
+    box-shadow: 0 2px 12px rgba(212,168,83,0.3);
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Day cards */
+  .day-card {
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
+    transition: all 0.25s;
+    cursor: pointer;
+  }
+  .day-card:hover {
+    border-color: var(--gold-dim);
+    background: var(--surface-hover);
+  }
+  .day-card.active {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold), 0 4px 16px rgba(212,168,83,0.15);
+  }
+  .day-header {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .day-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 400;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--border);
+    color: var(--text-dim);
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+  }
+  .day-card.active .day-badge {
+    background: var(--gold);
+    color: var(--bg);
+  }
+  .day-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--cream);
+    flex: 1;
+  }
+  .day-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .day-spots {
+    padding: 0 16px 14px;
+    display: none;
+  }
+  .day-card.active .day-spots { display: block; }
+  .spot {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid rgba(61,56,47,0.5);
+    font-size: 13px;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .spot:hover { color: var(--gold); }
+  .spot:first-child { border-top: 1px solid var(--border); }
+  .spot-icon {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+  .spot-name { font-weight: 500; }
+  .spot-detail {
+    color: var(--text-dim);
+    font-size: 11px;
+    margin-top: 1px;
+  }
+  .route-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+  }
+  .route-line::before {
+    content: '';
+    width: 16px;
+    border-top: 1px dashed var(--text-dim);
+  }
+
+  /* ── Map ── */
+  .map-wrap {
+    flex: 1;
+    position: relative;
+  }
+  #map {
+    width: 100%;
+    height: 100%;
+  }
+  .leaflet-control-zoom a {
+    background: var(--surface) !important;
+    color: var(--cream) !important;
+    border-color: var(--border) !important;
+  }
+  .leaflet-control-zoom a:hover {
+    background: var(--surface-hover) !important;
+  }
+
+  /* Custom popup */
+  .leaflet-popup-content-wrapper {
+    background: var(--surface);
+    color: var(--text);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .leaflet-popup-tip { background: var(--surface); }
+  .leaflet-popup-content {
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 12px 14px;
+  }
+  .leaflet-popup-content b { color: var(--cream); }
+  .leaflet-popup-content .pop-cat {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .leaflet-popup-close-button {
+    color: var(--text-dim) !important;
+  }
+
+  /* Map overlay info */
+  .map-info {
+    position: absolute;
+    top: 12px; left: 60px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    z-index: 999;
+    pointer-events: none;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+  .map-info span { color: var(--gold); font-weight: 700; }
+
+  /* ── Responsive ── */
+  @media (max-width: 800px) {
+    .container { flex-direction: column; height: auto; }
+    .sidebar { width: 100%; height: auto; max-height: 45vh; border-right: none; border-bottom: 1px solid var(--border); }
+    .map-wrap { height: 55vh; }
+    header h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">✈️</div>
+  <div>
+    <h1>London <span>→</span> Paris <span>2026</span></h1>
+    <div class="subtitle">NOV 19 — NOV 27 · 8N9D HONEYMOON</div>
+  </div>
+</header>
+
+<div class="container">
+  <aside class="sidebar">
+    <div class="city-tabs">
+      <button class="city-tab active" onclick="switchCity('london')">🇬🇧 런던 Day 1-3</button>
+      <button class="city-tab" onclick="switchCity('paris')">🇫🇷 파리 Day 3-9</button>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div>관광</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--coral)"></div>식당</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--pink)"></div>쇼핑</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>호텔</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>교통</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div>액티비티</div>
+    </div>
+    <div id="day-list"></div>
+  </aside>
+  <div class="map-wrap">
+    <div class="map-info" id="map-info">🇬🇧 <span>LONDON</span> · 3 DAYS</div>
+    <div id="map"></div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const DAYS = [
+  {
+    day: 1, date: "11/19 목", city: "london",
+    title: "런던 도착 & Westminster",
+    spots: [
+      { name: "히드로 공항", lat: 51.4700, lng: -0.4543, cat: "교통", detail: "KE907 14:40 도착", color: "var(--blue)" },
+      { name: "호텔 체크인", lat: 51.5225, lng: -0.1245, cat: "호텔", detail: "후보: Kimpton Fitzroy / Park Plaza / citizenM", color: "var(--gold)" },
+      { name: "빅벤 & 국회의사당", lat: 51.5007, lng: -0.1246, cat: "관광", detail: "Westminster 산책", color: "var(--teal)" },
+      { name: "웨스트민스터 사원", lat: 51.4993, lng: -0.1273, cat: "관광", detail: "외관 감상", color: "var(--teal)" },
+      { name: "Covent Garden 디너", lat: 51.5117, lng: -0.1240, cat: "식당", detail: "첫날 저녁", color: "var(--coral)" },
+    ]
+  },
+  {
+    day: 2, date: "11/20 금", city: "london",
+    title: "런던 탐방 & 쇼핑",
+    spots: [
+      { name: "대영박물관", lat: 51.5194, lng: -0.1270, cat: "관광", detail: "무료 입장 09:00~", color: "var(--teal)" },
+      { name: "Selfridges", lat: 51.5145, lng: -0.1528, cat: "쇼핑", detail: "영국 대표 백화점 · 명품", color: "var(--pink)" },
+      { name: "Liberty London", lat: 51.5134, lng: -0.1400, cat: "쇼핑", detail: "영국 감성 편집숍", color: "var(--pink)" },
+      { name: "Borough Market", lat: 51.5055, lng: -0.0910, cat: "식당", detail: "런던 최대 푸드마켓", color: "var(--coral)" },
+      { name: "Tate Modern", lat: 51.5076, lng: -0.0994, cat: "관광", detail: "현대미술관 (무료)", color: "var(--teal)" },
+      { name: "로컬 펍 디너", lat: 51.5235, lng: -0.0776, cat: "식당", detail: "피시앤칩스 + 에일", color: "var(--coral)" },
+    ]
+  },
+  {
+    day: 3, date: "11/21 토", city: "london",
+    title: "EPL 관람",
+    spots: [
+      { name: "Portobello Road", lat: 51.5152, lng: -0.2051, cat: "쇼핑", detail: "토요 장날 마켓", color: "var(--pink)" },
+      { name: "EPL 경기장", lat: 51.5560, lng: -0.1084, cat: "액티비티", detail: "15:00 킥오프 (구단 미정)", color: "var(--purple)" },
+      { name: "Soho 저녁", lat: 51.5136, lng: -0.1319, cat: "식당", detail: "경기 후 소호·차이나타운", color: "var(--coral)" },
+    ]
+  },
+  {
+    day: 4, date: "11/22 일", city: "london",
+    title: "런던 오전 & 유로스타 → 파리",
+    spots: [
+      { name: "Old Spitalfields Market", lat: 51.5197, lng: -0.0745, cat: "관광", detail: "일요 장날 · 11시 체크아웃 후 오전 마무리", color: "var(--teal)" },
+      { name: "St. Pancras역", lat: 51.5322, lng: -0.1260, cat: "교통", detail: "유로스타 14:31 출발 (13:15 도착)", color: "var(--blue)" },
+      { name: "Gare du Nord", lat: 48.8809, lng: 2.3553, cat: "교통", detail: "17:49 도착 → 메트로 4호선 → Pullman 체크인", color: "var(--blue)" },
+    ]
+  },
+  {
+    day: 5, date: "11/23 월", city: "paris",
+    title: "루브르 박물관",
+    spots: [
+      { name: "루브르 박물관", lat: 48.8606, lng: 2.3376, cat: "관광", detail: "모나리자 · 월요일 비교적 한산", color: "var(--teal)" },
+      { name: "Tuileries Garden", lat: 48.8634, lng: 2.3275, cat: "관광", detail: "정원 산책", color: "var(--teal)" },
+      { name: "Palais Royal", lat: 48.8637, lng: 2.3371, cat: "관광", detail: "줄무늬 기둥 포토스팟", color: "var(--teal)" },
+    ]
+  },
+  {
+    day: 6, date: "11/24 화", city: "paris",
+    title: "에펠탑 & 오르세 & 마레",
+    spots: [
+      { name: "Musée d'Orsay", lat: 48.8600, lng: 2.3266, cat: "관광", detail: "인상파 09:30~", color: "var(--teal)" },
+      { name: "에펠탑", lat: 48.8584, lng: 2.2945, cat: "관광", detail: "Summit 정상 티켓", color: "var(--teal)" },
+      { name: "Trocadéro", lat: 48.8627, lng: 2.2885, cat: "관광", detail: "에펠탑 정면 뷰 포토스팟", color: "var(--teal)" },
+      { name: "Sainte-Chapelle", lat: 48.8554, lng: 2.3451, cat: "관광", detail: "고딕 스테인드글라스", color: "var(--teal)" },
+      { name: "Place des Vosges", lat: 48.8555, lng: 2.3654, cat: "관광", detail: "마레 탐방 · 파리 최古 광장", color: "var(--teal)" },
+      { name: "파인다이닝", lat: 48.8578, lng: 2.3013, cat: "식당", detail: "에펠탑 야경 후 특별 디너", color: "var(--coral)" },
+    ]
+  },
+  {
+    day: 7, date: "11/25 수", city: "paris",
+    title: "명품 쇼핑데이",
+    spots: [
+      { name: "개선문", lat: 48.8738, lng: 2.2950, cat: "관광", detail: "전망대 등반", color: "var(--teal)" },
+      { name: "Dior 30 Montaigne", lat: 48.8667, lng: 2.3044, cat: "쇼핑", detail: "Dior 본점 + 박물관 + 카페", color: "var(--pink)" },
+      { name: "Avenue Montaigne", lat: 48.8661, lng: 2.3035, cat: "쇼핑", detail: "Gucci · Fendi · Saint Laurent", color: "var(--pink)" },
+      { name: "LV 샹젤리제", lat: 48.8704, lng: 2.3044, cat: "쇼핑", detail: "Louis Vuitton 플래그십", color: "var(--pink)" },
+      { name: "Galeries Lafayette", lat: 48.8735, lng: 2.3320, cat: "쇼핑", detail: "백화점 · 면세 12% · 옥상 뷰", color: "var(--pink)" },
+      { name: "Printemps", lat: 48.8747, lng: 2.3283, cat: "쇼핑", detail: "프랭탕 백화점", color: "var(--pink)" },
+    ]
+  },
+  {
+    day: 8, date: "11/26 목", city: "paris",
+    title: "몽마르트르 & 센강 크루즈",
+    spots: [
+      { name: "Sacré-Cœur", lat: 48.8867, lng: 2.3431, cat: "관광", detail: "파리 전경 조망", color: "var(--teal)" },
+      { name: "Place du Tertre", lat: 48.8862, lng: 2.3408, cat: "관광", detail: "화가들의 거리", color: "var(--teal)" },
+      { name: "센강 크루즈", lat: 48.8641, lng: 2.3012, cat: "액티비티", detail: "Bateaux Mouches · Pont de l'Alma", color: "var(--purple)" },
+      { name: "마지막 파인다이닝", lat: 48.8540, lng: 2.3390, cat: "식당", detail: "신혼여행 마지막 특별 디너", color: "var(--coral)" },
+    ]
+  },
+  {
+    day: 9, date: "11/27 금", city: "paris",
+    title: "귀국",
+    spots: [
+      { name: "뤽상부르 공원", lat: 48.8462, lng: 2.3372, cat: "관광", detail: "아침 산책 + 브런치", color: "var(--teal)" },
+      { name: "CDG 공항", lat: 49.0097, lng: 2.5479, cat: "교통", detail: "KE902 21:00 출발", color: "var(--blue)" },
+    ]
+  },
+];
+
+// Confirmed hotels
+const HOTELS = {
+  london: [
+    { name: "✅ Buckle Street Studios by Locke", lat: 51.5150, lng: -0.0722, detail: "예약완료 · Locke Studio Adaptable 29㎡ · 11/19~22 (3박) · 880,943원 · #2038612337" },
+  ],
+  paris: [
+    { name: "✅ Pullman Paris Montparnasse", lat: 48.8420, lng: 2.3200, detail: "예약완료 · Executive Deluxe 1 King 30㎡ · 11/22~27 (5박) · 2,201,395원 +도시세 139,010원 · #2038615321" },
+  ],
+};
+
+// ── MAP SETUP ──
+const map = L.map('map', {
+  zoomControl: true,
+  scrollWheelZoom: true,
+}).setView([51.51, -0.12], 13);
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+  maxZoom: 19,
+}).addTo(map);
+
+let markers = [];
+let polylines = [];
+let currentCity = 'london';
+let activeDay = null;
+
+function makeIcon(color, size = 10) {
+  return L.divIcon({
+    className: '',
+    html: `<div style="
+      width:${size}px;height:${size}px;
+      background:${color};
+      border:2px solid rgba(245,239,230,0.9);
+      border-radius:50%;
+      box-shadow:0 0 8px ${color}88, 0 2px 6px rgba(0,0,0,0.4);
+    "></div>`,
+    iconSize: [size, size],
+    iconAnchor: [size/2, size/2],
+  });
+}
+
+function makeHotelIcon() {
+  return L.divIcon({
+    className: '',
+    html: `<div style="
+      width:18px;height:18px;
+      background:var(--gold);
+      border:2px solid var(--cream);
+      border-radius:4px;
+      box-shadow:0 0 12px rgba(212,168,83,0.5), 0 2px 6px rgba(0,0,0,0.4);
+      display:flex;align-items:center;justify-content:center;
+      font-size:10px;
+    ">🏨</div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+  });
+}
+
+function clearMap() {
+  markers.forEach(m => map.removeLayer(m));
+  polylines.forEach(p => map.removeLayer(p));
+  markers = [];
+  polylines = [];
+}
+
+function showDay(dayNum) {
+  clearMap();
+  activeDay = dayNum;
+  const dayData = DAYS.find(d => d.day === dayNum);
+  if (!dayData) return;
+
+  const bounds = [];
+
+  // Add spots
+  dayData.spots.forEach((spot, i) => {
+    const m = L.marker([spot.lat, spot.lng], { icon: makeIcon(spot.color, 14) })
+      .bindPopup(`
+        <div class="pop-cat" style="color:${spot.color}">${spot.cat}</div>
+        <b>${spot.name}</b><br>
+        ${spot.detail}
+      `)
+      .addTo(map);
+    markers.push(m);
+    bounds.push([spot.lat, spot.lng]);
+  });
+
+  // Draw route
+  if (dayData.spots.length > 1) {
+    const latlngs = dayData.spots.map(s => [s.lat, s.lng]);
+    const pl = L.polyline(latlngs, {
+      color: '#d4a853',
+      weight: 2.5,
+      opacity: 0.6,
+      dashArray: '8, 8',
+    }).addTo(map);
+    polylines.push(pl);
+  }
+
+  // Add hotel candidates
+  const cityHotels = HOTELS[currentCity] || [];
+  cityHotels.forEach(h => {
+    const m = L.marker([h.lat, h.lng], { icon: makeHotelIcon() })
+      .bindPopup(`
+        <div class="pop-cat" style="color:var(--gold)">확정 숙소</div>
+        <b>${h.name}</b><br>
+        ${h.detail}
+      `)
+      .addTo(map);
+    markers.push(m);
+  });
+
+  if (bounds.length) {
+    map.fitBounds(bounds, { padding: [60, 60], maxZoom: 14 });
+  }
+
+  // Update sidebar active state
+  document.querySelectorAll('.day-card').forEach(el => {
+    el.classList.toggle('active', parseInt(el.dataset.day) === dayNum);
+  });
+}
+
+function showAllDays(city) {
+  clearMap();
+  activeDay = null;
+  const bounds = [];
+  const cityDays = DAYS.filter(d => d.city === city || (city === 'paris' && d.day >= 3));
+
+  cityDays.forEach(dayData => {
+    const latlngs = [];
+    dayData.spots.forEach(spot => {
+      // Filter: for london view, skip paris coords; for paris view, skip london coords
+      if (city === 'london' && spot.lat < 50) return;
+      if (city === 'paris' && spot.lat > 50) return;
+
+      const m = L.marker([spot.lat, spot.lng], { icon: makeIcon(spot.color) })
+        .bindPopup(`
+          <div class="pop-cat" style="color:${spot.color}">DAY ${dayData.day} · ${spot.cat}</div>
+          <b>${spot.name}</b><br>
+          ${spot.detail}
+        `)
+        .addTo(map);
+      markers.push(m);
+      bounds.push([spot.lat, spot.lng]);
+      latlngs.push([spot.lat, spot.lng]);
+    });
+
+    if (latlngs.length > 1) {
+      const pl = L.polyline(latlngs, {
+        color: '#d4a853',
+        weight: 1.5,
+        opacity: 0.35,
+        dashArray: '6, 6',
+      }).addTo(map);
+      polylines.push(pl);
+    }
+  });
+
+  // Hotels
+  const cityHotels = HOTELS[city] || [];
+  cityHotels.forEach(h => {
+    const m = L.marker([h.lat, h.lng], { icon: makeHotelIcon() })
+      .bindPopup(`
+        <div class="pop-cat" style="color:var(--gold)">확정 숙소</div>
+        <b>${h.name}</b><br>
+        ${h.detail}
+      `)
+      .addTo(map);
+    markers.push(m);
+    bounds.push([h.lat, h.lng]);
+  });
+
+  if (bounds.length) {
+    map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+  }
+}
+
+function switchCity(city) {
+  currentCity = city;
+  document.querySelectorAll('.city-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+
+  const info = document.getElementById('map-info');
+  if (city === 'london') {
+    info.innerHTML = '🇬🇧 <span>LONDON</span> · 3 DAYS';
+  } else {
+    info.innerHTML = '🇫🇷 <span>PARIS</span> · 7 DAYS';
+  }
+
+  renderDayList(city);
+  showAllDays(city);
+}
+
+function renderDayList(city) {
+  const list = document.getElementById('day-list');
+  let days;
+  if (city === 'london') {
+    days = DAYS.filter(d => d.day <= 3);
+  } else {
+    days = DAYS.filter(d => d.day >= 3);
+  }
+
+  list.innerHTML = days.map(d => `
+    <div class="day-card" data-day="${d.day}" onclick="toggleDay(${d.day})">
+      <div class="day-header">
+        <span class="day-badge">DAY ${d.day}</span>
+        <span class="day-title">${d.title}</span>
+        <span class="day-date">${d.date}</span>
+      </div>
+      <div class="day-spots">
+        ${d.spots.map((s, i) => `
+          <div class="spot" onclick="event.stopPropagation(); flyToSpot(${s.lat}, ${s.lng}, ${i})">
+            <div class="spot-icon" style="background:${s.color}"></div>
+            <div>
+              <div class="spot-name">${s.name}</div>
+              <div class="spot-detail">${s.detail}</div>
+            </div>
+          </div>
+          ${i < d.spots.length - 1 ? '<div class="route-line">이동</div>' : ''}
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleDay(dayNum) {
+  if (activeDay === dayNum) {
+    activeDay = null;
+    document.querySelectorAll('.day-card').forEach(el => el.classList.remove('active'));
+    showAllDays(currentCity);
+  } else {
+    showDay(dayNum);
+  }
+}
+
+function flyToSpot(lat, lng, idx) {
+  map.flyTo([lat, lng], 16, { duration: 0.8 });
+  // Open popup
+  const target = markers[idx];
+  if (target) setTimeout(() => target.openPopup(), 800);
+}
+
+// ── INIT ──
+renderDayList('london');
+showAllDays('london');
+</script>
+
+</body>
+</html>
